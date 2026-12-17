@@ -71,3 +71,7 @@ export function playCardSnap() {
   click.stop(now + 0.03);
 }
 
+export function playCardTap() {
+  playCardSnap();
+}
+

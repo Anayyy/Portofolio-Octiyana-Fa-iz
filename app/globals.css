@@ -469,6 +469,9 @@ body {   background-color: var(--canvas);   color: var(--ink);   background-imag
 .contact-panel { display: grid; gap: .7rem; }
 .contact-panel-heading { margin-bottom: .1rem; }
 .contact-email-link { background: #fff4bf; }
+.contact-email-status { display: block; min-height: 1.15rem; padding: .2rem .45rem; border: 2px solid transparent; color: transparent; font: 800 .53rem/1.15 var(--font-code), monospace; letter-spacing: .04em; }
+.contact-email-status-visible { border-color: var(--ink); background: var(--accent-blue); color: #fff; }
+html[data-theme="dark"] .contact-email-status-visible { border-color: var(--line); background: var(--accent-yellow); color: #111; }
 .contact-ornament-card { filter: drop-shadow(4px 5px 0 #111); }
 @media (max-width: 680px) {
   .facts div { grid-template-columns: 1fr; gap: .45rem; }
@@ -596,6 +599,28 @@ html[data-theme="dark"] .hero-description .name-highlight {
   background: color-mix(in srgb, #6ba1ff 18%, var(--surface));
   color: #82aeff;
 }
+
+/* Compact direct email form: crisp UNO borders and theme-aware contrast. */
+.direct-contact-form { display: grid; gap: .45rem; padding-top: .35rem; border-top: 2px solid var(--line); }
+.direct-contact-form label { margin-top: .25rem; color: var(--ink); font: 800 .58rem var(--font-code), monospace; letter-spacing: .06em; text-transform: uppercase; }
+.direct-contact-form input, .direct-contact-form textarea { width: 100%; min-width: 0; border: 2px solid var(--line); border-radius: 7px; padding: .55rem .65rem; background: var(--surface); color: var(--ink); font: 600 .76rem/1.5 var(--font-body), Arial, sans-serif; }
+.direct-contact-form textarea { min-height: 96px; resize: vertical; }
+.direct-contact-form input::placeholder, .direct-contact-form textarea::placeholder { color: var(--ink-muted); opacity: 1; }
+.direct-contact-form input:focus, .direct-contact-form textarea:focus { outline: 3px solid var(--accent-yellow); outline-offset: 1px; }
+.direct-contact-form input:disabled, .direct-contact-form textarea:disabled { opacity: .7; }
+.direct-contact-submit, .direct-contact-copy { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; width: fit-content; min-height: 40px; padding: .55rem .8rem; border: 2px solid var(--line); border-radius: 6px; background: var(--accent-yellow); color: #111; box-shadow: 4px 4px 0 var(--shadow); cursor: pointer; font: 900 .66rem var(--font-code), monospace; }
+.direct-contact-submit { margin: .3rem 4px 4px 0; }
+.direct-contact-submit:hover:not(:disabled), .direct-contact-copy:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--shadow); }
+.direct-contact-submit:disabled { cursor: wait; opacity: .72; }
+.direct-contact-status { display: flex; align-items: flex-start; gap: .4rem; min-height: 1.2rem; margin: 0; color: var(--ink-muted); font: 700 .63rem/1.5 var(--font-body), Arial, sans-serif; overflow-wrap: anywhere; }
+.direct-contact-status-success { color: #126b2d; font-weight: 800; }
+html[data-theme="dark"] .direct-contact-status-success { color: #75df91; }
+.direct-contact-status-error { color: #b4231d; font-weight: 700; }
+html[data-theme="dark"] .direct-contact-status-error { color: #ff8a83; }
+.direct-contact-copy { width: auto; justify-self: start; min-height: 34px; padding: .4rem .6rem; background: var(--surface); color: var(--ink); font-size: .57rem; overflow-wrap: anywhere; }
+.contact-spinner { animation: contact-spin .9s linear infinite; }
+@keyframes contact-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .contact-spinner { animation-duration: 2.5s; } .direct-contact-submit, .direct-contact-copy { transition: none; } }
 
 /* Decorative cards drift via GSAP and never intercept pointer input. */
 .hero-ornaments,
