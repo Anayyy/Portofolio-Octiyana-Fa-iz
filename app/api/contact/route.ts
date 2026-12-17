@@ -1,3 +1,5 @@
+import nodemailer from "nodemailer";
+
 const recipient = "faiz.surya99@gmail.com";
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -38,30 +40,28 @@ export async function POST(request: Request) {
   if (!subject || subject.length > 160) return Response.json({ error: "Subjek wajib diisi (maksimal 160 karakter)." }, { status: 400 });
   if (!message || message.length > 5000) return Response.json({ error: "Pesan wajib diisi (maksimal 5000 karakter)." }, { status: 400 });
 
-  const apiKey = process.env.RESEND_API_KEY;
-  const from = process.env.RESEND_FROM_EMAIL;
-  if (!apiKey || !from) {
+  const gmailUser = process.env.GMAIL_USER;
+  const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
+  if (!gmailUser || !gmailAppPassword) {
     return Response.json({ error: "Pengiriman langsung belum dikonfigurasi. Silakan gunakan opsi aplikasi email." }, { status: 503 });
   }
 
   try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        from,
-        to: [recipient],
-        reply_to: email,
-        subject: `[Portfolio] ${subject}`,
-        text: `Pesan dari website portfolio Octiyana Fa'iz Surya Permana\n\nNama: ${name}\nEmail: ${email}\nSubjek: ${subject}\n\n${message}`,
-      }),
-      signal: AbortSignal.timeout(15000),
+    const transporter = nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user: gmailUser,
+        pass: gmailAppPassword,
+      },
     });
 
-    if (!response.ok) {
-      console.error("Resend email delivery failed:", response.status, await response.text());
-      return Response.json({ error: "Layanan email menolak pesan ini. Silakan coba lagi atau gunakan aplikasi email." }, { status: 502 });
-    }
+    await transporter.sendMail({
+      from: `"Portfolio Octiyana" <${gmailUser}>`,
+      to: recipient,
+      replyTo: email,
+      subject: `[Portfolio] ${subject}`,
+      text: `Pesan dari website portfolio Octiyana Fa'iz Surya Permana\n\nNama: ${name}\nEmail: ${email}\nSubjek: ${subject}\n\n${message}`,
+    });
 
     return Response.json({ ok: true }, { status: 200 });
   } catch (error) {
