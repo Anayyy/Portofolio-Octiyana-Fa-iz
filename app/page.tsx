@@ -13,10 +13,19 @@ import ThreeScene from "@/app/three-scene";
 import ScrollProgress from "@/components/scroll-progress";
 import WildDrawDeck from "@/components/wild-draw-deck";
 import { playCardSnap } from "@/components/audio-feedback";
+import { supabase } from "@/lib/supabase";
 
 type Project = { number: string; title: string; type: string; description: string; detail: string; tags: string[]; href?: string; color: string; image?: string };
 type Certificate = { title: string; issuer: string; date: string; image: string; href?: string; color: string; alt: string };
-type Comment = { id: number; name: string; message: string; date: string };
+type Comment = { id: number | string; name: string; message: string; color: string; created_at: string };
+type CommentRow = Pick<Comment, "id" | "name" | "message" | "color" | "created_at">;
+
+const commentColors = ["#F7C600", "#1D63ED", "#22A047", "#E52521"];
+const commentEmailPattern = /\S/;
+
+function formatCommentDate(createdAt: string) {
+  return new Date(createdAt).toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
+}
 
 const projects: Project[] = [
   { number: "01", title: "Anayyy Resto", type: "INVENTORY · BOM · FINANCE", description: "Dashboard operasional restoran untuk mengelola stok bahan baku, penjualan berbasis BOM, waste, dan purchase order.", detail: "Anayyy Resto adalah dashboard inventory, BOM, dan finansial restoran. Master Stok memantau bahan baku, stok saat ini, batas minimum, harga per satuan, status, serta aksi + Restock. Modul lain mencakup Kasir berbasis Bill of Materials (BOM), Waste & Log untuk pencatatan bahan terbuang dan histori aktivitas, serta Purchase Order untuk alur pemesanan stok.", tags: ["Master Stok", "Kasir (BOM)", "Waste & Log", "Purchase Order"], color: "red", image: "/assets/preview%20anayresto.png" },
@@ -45,11 +54,6 @@ const certificates: Certificate[] = [
 
 const skills = ["React", "TypeScript", "JavaScript", "PHP", "Laravel", "Node.js", "MySQL", "Git"];
 const heroRoles = ["WEB DEVELOPER", "UI EXPLORER", "INFORMATICS STUDENT"];
-const starterComments: Comment[] = [
-  { id: 1, name: "Guest player", message: "Portofolionya unik dan seru untuk dijelajahi!", date: "12 JUN 2026" },
-  { id: 2, name: "Fellow builder", message: "Semangat terus berkarya, Octiyana!", date: "08 JUN 2026" },
-];
-
 type UnoActionCardProps = { color: "red" | "yellow" | "blue" | "green"; label: string; symbol: "plus4" | "plus2" | "reverse" | "skip" | "wild"; className?: string };
 function UnoActionCard({ color, label, symbol, className = "" }: UnoActionCardProps) {
   const fills = { red: "#E52521", yellow: "#F7C600", blue: "#1D63ED", green: "#22A047" };
@@ -78,10 +82,12 @@ export default function Home() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [selectedCertificate, setSelectedCertificate] = useState<Certificate | null>(null);
   const [contactOpen, setContactOpen] = useState(false);
-  const [comments, setComments] = useState<Comment[]>(starterComments);
+  const [comments, setComments] = useState<Comment[]>([]);
   const [commentName, setCommentName] = useState("");
   const [commentMessage, setCommentMessage] = useState("");
-  const [commentsLoaded, setCommentsLoaded] = useState(false);
+  const [commentsLoading, setCommentsLoading] = useState(true);
+  const [commentSubmitting, setCommentSubmitting] = useState(false);
+  const [commentError, setCommentError] = useState("");
   const [roleText, setRoleText] = useState(heroRoles[0]);
 
   useEffect(() => {
@@ -121,27 +127,53 @@ export default function Home() {
   }, []);
 
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      const saved = window.localStorage.getItem("octiyana-comments");
-      if (saved) { try { setComments(JSON.parse(saved) as Comment[]); } catch { window.localStorage.removeItem("octiyana-comments"); } }
-      setCommentsLoaded(true);
-    }, 0);
-    return () => window.clearTimeout(timer);
+    let active = true;
+    async function loadComments() {
+      const { data, error } = await supabase
+        .from("comments")
+        .select("id, name, message, color, created_at")
+        .order("created_at", { ascending: false });
+      if (!active) return;
+      if (error) {
+        setCommentError("Comments could not be loaded right now. Please try again later.");
+      } else {
+        setComments((data ?? []) as CommentRow[]);
+      }
+      setCommentsLoading(false);
+    }
+    void loadComments();
+    return () => { active = false; };
   }, []);
-  useEffect(() => { if (commentsLoaded) window.localStorage.setItem("octiyana-comments", JSON.stringify(comments)); }, [comments, commentsLoaded]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { setSelectedProject(null); setSelectedCertificate(null); setContactOpen(false); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  function submitComment(event: FormEvent<HTMLFormElement>) {
+  async function submitComment(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!commentName.trim() || !commentMessage.trim()) return;
-    const now = new Date();
-    const date = now.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
-    setComments((current) => [{ id: Date.now(), name: commentName.trim(), message: commentMessage.trim(), date }, ...current]);
-    setCommentName(""); setCommentMessage("");
+    const name = commentName.trim();
+    const message = commentMessage.trim();
+    if (!commentEmailPattern.test(name) || !commentEmailPattern.test(message) || name.length > 100 || message.length > 1000) {
+      setCommentError("Please enter a name and message within the character limits.");
+      return;
+    }
+    setCommentSubmitting(true);
+    setCommentError("");
+    const color = commentColors[comments.length % commentColors.length];
+    const { data, error } = await supabase
+      .from("comments")
+      .insert({ name, message, color })
+      .select("id, name, message, color, created_at")
+      .single();
+    setCommentSubmitting(false);
+    if (error || !data) {
+      setCommentError("Your card could not be saved. Please try again.");
+      return;
+    }
+    setComments((current) => [data as CommentRow, ...current]);
+    setCommentName("");
+    setCommentMessage("");
   }
 
   return (
@@ -187,7 +219,7 @@ export default function Home() {
 
         <section id="certificates" className="section shell certificates-section" data-reveal><div className="section-label"><span>03 / CERTIFICATES</span></div><div className="section-heading"><div><p className="eyebrow">CERTIFICATES &amp; GROWTH</p><h2>Keep drawing,<br /><span>keep learning.</span></h2><span className="section-pill pill-yellow">LEVEL 03 · ACQUIRED DECK</span></div></div><div className="certificate-ornaments" aria-hidden="true"><span className="cert-bracket cert-bracket-tl" /><span className="cert-bracket cert-bracket-br" /><span className="skills-verified">SKILLS VERIFIED</span><UnoActionCard color="red" label="+2" symbol="plus2" className="certificate-card-accent certificate-card-red" /><UnoActionCard color="blue" label="+2" symbol="plus2" className="certificate-card-accent certificate-card-blue" /><UnoActionCard color="red" label="REV" symbol="reverse" className="certificate-card-accent certificate-card-reverse" /><UnoActionCard color="blue" label="WILD" symbol="wild" className="certificate-card-accent certificate-card-wild" /><span className="completed-badge">3 / 3<small>COMPLETED</small></span><span className="certificate-total">TOTAL:<b>12</b><small>CERTIFICATES</small></span></div><div className="certificate-grid">{certificates.map((certificate, index) => <button className={`certificate-card certificate-${certificate.color}`} type="button" key={certificate.title} onClick={() => { playCardSnap(); setSelectedCertificate(certificate); }}><span className="certificate-card-index">0{index + 1} / VERIFIED SKILL</span><span className="certificate-image-wrap"><Image src={certificate.image} alt={certificate.alt} width={1200} height={850} onError={(event) => { event.currentTarget.style.display = "none"; event.currentTarget.parentElement?.querySelector<HTMLElement>(".certificate-image-fallback")?.style.setProperty("display", "grid"); }} /><span className="certificate-image-fallback"><Trophy size={32} /><b>{certificate.title}</b></span></span><span className="certificate-card-info"><strong>{certificate.title}</strong><span>{certificate.issuer}</span><small>{certificate.date}</small><span className="certificate-open">BUKA DETAIL <ArrowUpRight size={14} /></span></span></button>)}</div><div className="certificate-deck-bar">DECK COUNTER: {String(certificates.length).padStart(2, "0")} CERTIFICATES · TOTAL DRAW: 12 CARDS · OCTIYANA.PLAY</div></section>
 
-        <section id="guestbook" className="section shell guestbook-section" data-reveal><div className="section-label"><span>GUESTBOOK</span></div><div className="guestbook-ornaments" aria-hidden="true"><UnoActionCard color="red" label="+4" symbol="plus4" className="guestbook-card guestbook-card-red" /><UnoActionCard color="green" label="REV" symbol="reverse" className="guestbook-card guestbook-card-green" /><span className="guestbook-bracket guestbook-bracket-tl" /><span className="guestbook-bracket guestbook-bracket-br" /><span className="guestbook-label">LEAVE<br /><b>CARD</b></span><UnoCrosshair className="guestbook-crosshair" /><UnoColorRail className="guestbook-color-rail" /></div><div className="guestbook-grid"><div><p className="eyebrow"><MessageCircle size={14} /> LEAVE A CARD</p><h2>Say hello<br /><span>to the player.</span></h2><p className="muted-copy">Tinggalkan pesan singkat. Komentar akan tersimpan di browser ini dan langsung muncul di daftar.</p><form className="comment-form" onSubmit={submitComment}><label>Nama<input value={commentName} onChange={(event) => setCommentName(event.target.value)} placeholder="Nama kamu" required /></label><label>Pesan<textarea value={commentMessage} onChange={(event) => setCommentMessage(event.target.value)} placeholder="Tulis sesuatu yang baik..." rows={3} required /></label><button className="button button-primary" type="submit">Kirim komentar <Send size={15} /></button></form></div><div className="comment-list">{comments.map((comment) => <article className="comment-card" key={comment.id}><div className="comment-avatar">{comment.name.slice(0, 1).toUpperCase()}</div><div><div className="comment-heading"><strong>{comment.name}</strong><time>{comment.date}</time></div><p>{comment.message}</p></div></article>)}</div></div></section>
+        <section id="guestbook" className="section shell guestbook-section" data-reveal><div className="section-label"><span>GUESTBOOK</span></div><div className="guestbook-ornaments" aria-hidden="true"><UnoActionCard color="red" label="+4" symbol="plus4" className="guestbook-card guestbook-card-red" /><UnoActionCard color="green" label="REV" symbol="reverse" className="guestbook-card guestbook-card-green" /><span className="guestbook-bracket guestbook-bracket-tl" /><span className="guestbook-bracket guestbook-bracket-br" /><span className="guestbook-label">LEAVE<br /><b>CARD</b></span><UnoCrosshair className="guestbook-crosshair" /><UnoColorRail className="guestbook-color-rail" /></div><div className="guestbook-grid"><div><p className="eyebrow"><MessageCircle size={14} /> LEAVE A CARD</p><h2>Say hello<br /><span>to the player.</span></h2><p className="muted-copy">Tinggalkan pesan singkat. Komentar ini dibagikan kepada semua pengunjung di seluruh perangkat.</p><form className="comment-form" onSubmit={submitComment} aria-busy={commentSubmitting}><label>Nama<input value={commentName} onChange={(event) => setCommentName(event.target.value)} placeholder="Nama kamu" maxLength={100} required disabled={commentSubmitting} /></label><label>Pesan<textarea value={commentMessage} onChange={(event) => setCommentMessage(event.target.value)} placeholder="Tulis sesuatu yang baik..." rows={3} maxLength={1000} required disabled={commentSubmitting} /></label>{commentError ? <p className="comment-feedback comment-feedback-error" role="alert">{commentError}</p> : null}<button className="button button-primary" type="submit" disabled={commentSubmitting}>{commentSubmitting ? "Menyimpan..." : "Kirim komentar"} <Send size={15} /></button></form></div><div className="comment-list" aria-live="polite">{commentsLoading ? <p className="comment-feedback">Memuat komentar...</p> : comments.length === 0 ? <p className="comment-feedback">Belum ada kartu. Jadilah yang pertama.</p> : comments.map((comment) => <article className="comment-card" key={comment.id} style={{ backgroundColor: comment.color, color: comment.color === "#F7C600" ? "#111111" : "#ffffff" }}><div className="comment-avatar">{comment.name.slice(0, 1).toUpperCase()}</div><div><div className="comment-heading"><strong>{comment.name}</strong><time>{formatCommentDate(comment.created_at)}</time></div><p>{comment.message}</p></div></article>)}</div></div></section>
       </main>
 
       <footer id="contact" className="footer shell contact-section" data-reveal><div className="contact-ornaments" aria-hidden="true"><UnoActionCard color="yellow" label="+4" symbol="plus4" className="contact-ornament-card contact-card-plus4" /><UnoActionCard color="red" label="REV" symbol="reverse" className="contact-ornament-card contact-card-reverse" /><UnoActionCard color="green" label="+2" symbol="plus2" className="contact-ornament-card contact-card-green" /><UnoActionCard color="blue" label="WILD" symbol="wild" className="contact-ornament-card contact-card-wild" /><UnoActionCard color="red" label="+4" symbol="plus4" className="contact-ornament-card contact-card-extra-plus4" /><UnoActionCard color="blue" label="+2" symbol="plus2" className="contact-ornament-card contact-card-extra-plus2" /><UnoActionCard color="yellow" label="REV" symbol="reverse" className="contact-ornament-card contact-card-extra-reverse" /></div><div className="footer-top"><div><p className="eyebrow">05 // CONTACT</p><h2>Ready to play?<br /><span>LET&apos;S CONNECT.</span></h2></div><div className="footer-contact"><div className="contact-panel"><div className="contact-panel-heading"><span>CONTACT &amp; MESSAGING</span><Mail size={15} /></div><a className="contact-message-link" href="https://wa.me/6289686893688?text=Halo%20Octiyana!%20Saya%20baru%20cek%20portofolio%20kamu%20dan%20tertarik%20bahas%20ide%20proyek%20%2F%20kolaborasi%20web%20development.%20Boleh%20ngobrol%20sebentar%3F" target="_blank" rel="noopener noreferrer"><MessageCircle size={19} /><span><b>MESSAGE ON WHATSAPP</b><small>+62 896-8689-3688</small></span><ArrowRight size={15} /></a><ContactEmailLink /><ContactForm /></div><p className="find-me-label">FIND ME</p><div className="contact-shortcuts" aria-label="Temukan saya di sosial media"><a className="social-card social-instagram" href="https://www.instagram.com/faiizsrya/" target="_blank" rel="noopener noreferrer"><InstagramIcon /><span><b>INSTAGRAM</b><small>@faiizsrya</small></span><ArrowRight size={16} /></a><a className="social-card social-tiktok" href="https://www.tiktok.com/@anayyay" target="_blank" rel="noopener noreferrer"><TikTokIcon /><span><b>TIKTOK</b><small>@anayyay</small></span><ArrowRight size={16} /></a><a className="social-card social-github" href="https://github.com/Anayyy" target="_blank" rel="noopener noreferrer"><GithubIcon /><span><b>GITHUB</b><small>github.com/Anayyy</small></span><ArrowRight size={16} /></a></div><p>Saya terbuka untuk kolaborasi, kesempatan, atau sekadar ngobrol tentang teknologi dan ide baru.</p></div></div><div className="footer-bottom"><span>© {new Date().getFullYear()} Octiyana Fa&apos;iz Surya Permana</span><div><a href="https://github.com/Anayyy" target="_blank" rel="noopener noreferrer"><GithubIcon /> GITHUB</a><a href="https://www.instagram.com/faiizsrya/" target="_blank" rel="noopener noreferrer"><InstagramIcon /> INSTAGRAM</a></div><span className="footer-signoff">DRAW YOUR OWN PATH.</span><div className="contact-edition"><span>CURRENT STATUS: READY TO CONNECT</span><span>PORTFOLIO EDITION // 2026</span></div></div></footer>
