@@ -1,0 +1,33 @@
+{
+    "name": "octiyana-portfolio",
+    "version": "1.0.0",
+    "private": true,
+    "scripts": {
+        "dev": "next dev",
+        "build": "next build",
+        "start": "next start",
+        "lint": "eslint app components eslint.config.mjs postcss.config.mjs next.config.mjs"
+    },
+    "dependencies": {
+        "@react-three/drei": "^10.7.9",
+        "@react-three/fiber": "^9.8.2",
+        "gsap": "^3.15.1",
+        "lucide-react": "^1.91.0",
+        "next": "^16.5.1",
+        "react": "^19.3.1",
+        "react-dom": "^19.3.1",
+        "three": "^0.182.0"
+    },
+    "devDependencies": {
+        "@tailwindcss/postcss": "^4.3.3",
+        "@types/node": "^26.6.6",
+        "@types/react": "^19.3.0",
+        "@types/react-dom": "^19.3.0",
+        "eslint": "^9.39.0",
+        "eslint-config-next": "^16.5.1",
+        "tailwindcss": "^4.3.3"
+    },
+    "optionalDependencies": {
+        "@next/swc-win32-x64-msvc": "^16.5.1"
+    }
+}
