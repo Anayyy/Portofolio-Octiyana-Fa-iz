@@ -331,9 +331,14 @@ html[data-theme="dark"] .sound-toggle { border-color: var(--line); }
 .contact-message-link svg:last-child { margin-left: auto; }
 .find-me-label { grid-column: 2; grid-row: 2; margin: .5rem 0 .55rem; font: 900 .95rem var(--font-display); }
 .contact-shortcuts { grid-column: 2; grid-row: 3; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; margin: 0; }
-.social-card { min-height: 66px; padding: .55rem; gap: .4rem; border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); }
-.social-card b { font-size: .57rem; }
-.social-card small { font-size: .43rem; }
+.social-card { min-height: 76px; padding: .7rem; gap: .45rem; border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); color: #111111; }
+.social-card svg { color: #111111; flex: 0 0 auto; }
+.social-card b { font-size: .57rem; color: #111111; }
+.social-card small { font-size: .43rem; color: #111111; }
+.social-whatsapp { background: #D7F3D9; }
+.social-instagram { background: #FFCAE4; }
+.social-tiktok { background: #C8DCFF; }
+.social-github { background: #D7F3D9; }
 .footer-contact > p, .footer-contact > .button, .contact-section .footer-signoff { display: none; }
 .contact-section .footer-bottom { margin-top: 1.5rem; }
 .contact-edition { font-size: .48rem; }
@@ -475,10 +480,12 @@ body {   background-color: var(--canvas);   color: var(--ink);   background-imag
 .school-logo-fallback { position: absolute; inset: 0; display: none; place-items: center; padding: .25rem; background: var(--yellow); color: var(--ink); font: 900 .48rem/1.15 var(--font-code), monospace; text-align: center; }
 .contact-panel { display: grid; gap: .7rem; }
 .contact-panel-heading { margin-bottom: .1rem; }
-.contact-email-link { background: #fff4bf; }
+.contact-email-link { background: #F7C600; color: #111111; }
+.contact-email-link svg { color: #111111; }
+.contact-email-link b, .contact-email-link small { color: #111111; }
 .contact-email-status { display: block; min-height: 1.15rem; padding: .2rem .45rem; border: 2px solid transparent; color: transparent; font: 800 .53rem/1.15 var(--font-code), monospace; letter-spacing: .04em; }
-.contact-email-status-visible { border-color: var(--ink); background: var(--accent-blue); color: #fff; }
-html[data-theme="dark"] .contact-email-status-visible { border-color: var(--line); background: var(--accent-yellow); color: #111; }
+.contact-email-status-visible { border-color: #111111; background: #1D63ED; color: #FFFFFF; }
+html[data-theme="dark"] .contact-email-status-visible { border-color: #111111; background: #F7C600; color: #111111; }
 .contact-ornament-card { filter: drop-shadow(4px 5px 0 #111); }
 @media (max-width: 680px) {
   .facts div { grid-template-columns: 1fr; gap: .45rem; }
